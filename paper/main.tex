@@ -1,0 +1,40 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+\hyphenation{ob-fus-ca-tion nor-mal-i-za-tion}
+
+\begin{document}
+
+\title{Character-Level Obfuscation and a Lightweight Normalization Defence for AI-Based Content Moderation}
+
+\author{\IEEEauthorblockN{Azaliya Sultanbek, Zeinep Egemkul}
+\IEEEauthorblockA{Narxoz University, Almaty, Kazakhstan\\
+Code: \url{github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark}}}
+
+\maketitle
+
+\begin{abstract}
+Automatic moderation systems are meant to remove hateful posts at scale, yet authors of such posts can disguise offensive words with leetspeak, inserted separators, look-alike Unicode letters or swapped characters. We study how much this character-level obfuscation reduces the recall of three moderation models of increasing complexity: a word TF-IDF logistic regression baseline, a character TF-IDF logistic regression, and a pre-trained RoBERTa hate-speech classifier. All models were evaluated on the same 1,252 harmful tweets from TweetEval in a paired design with four synthetic obfuscation types, and checked on 1,339 human-written perturbations from NoisyHate. We additionally propose a five-rule text normalizer applied before the detector. Within our experimental envelope, obfuscation lowered recall by up to 18.3 percentage points (pp), and the drop reached the pre-specified 5\,pp threshold in 10 of 12 model--obfuscation pairs. Normalization restored clean-level recall for leetspeak, inserted characters and homoglyphs on synthetic data, but not for swapped letters. On real human perturbations it recovered about two thirds of RoBERTa's lost recall (3.4 of 5.2\,pp), at the price of roughly one point of clean recall and a higher false-positive rate. Both TF-IDF models flagged about 90\% of benign test tweets, so their high recall should not be read as good moderation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+content moderation, hate speech detection, adversarial robustness, text obfuscation, text normalization, reproducibility
+\end{IEEEkeywords}
+
+\input{sec/01_introduction}
+\input{sec/02_methodology}
+\input{sec/03_results}
+\input{sec/04_limitations_conclusion}
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
