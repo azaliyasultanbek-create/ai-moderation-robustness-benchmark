@@ -1,0 +1,94 @@
+\section{Results and Discussion}\label{sec:results}
+\subsection{Recall under synthetic obfuscation}
+
+\noindent Table~\ref{tab:recall} and Fig.~\ref{fig:recall}(a) show recall on TweetEval. Every one of the 12 drops was statistically significant after Holm correction, and 10 of 12 reached $\Delta_k\ge5$\,pp, so $H_1$ is supported for most pairs. The word model lost 8.3--10.4\,pp; the character model lost 5.0--18.3\,pp and RoBERTa 3.0--12.6\,pp. Contrary to our expectation, the character model was the \emph{least} robust to leetspeak (18.3\,pp) and swaps (15.8\,pp), although it handled inserted characters best among TF-IDF models. Results suggest that character $n$-grams are brittle when many characters in a word change at once, whereas the pre-trained transformer had the smallest mean drop (8.1\,pp, against 9.1 and 11.2\,pp for the word and character models).
+
+\begin{table}[!tb]
+\caption{Recall (\%) on harmful TweetEval posts. Baseline = raw text; $+N$ = with normalization. Bold: drop from clean $\ge5$\,pp and significant.}
+\label{tab:recall}
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Model & Pipeline & Clean & Leet & Insert & Homogl. & Swap \\
+\midrule
+Word LR & baseline & 95.2 & \textbf{86.9} & \textbf{84.8} & \textbf{86.3} & \textbf{86.5} \\
+        & $+N$     & 95.1 & 95.1 & 95.1 & 95.1 & \textbf{85.9} \\
+Char LR & baseline & 97.6 & \textbf{79.3} & 92.7 & \textbf{91.7} & \textbf{81.8} \\
+        & $+N$     & 97.4 & 97.4 & 97.4 & 97.4 & \textbf{81.6} \\
+RoBERTa & baseline & 95.9 & \textbf{83.3} & 93.0 & \textbf{89.5} & \textbf{85.5} \\
+        & $+N$     & 94.7 & 94.7 & 94.7 & 94.7 & \textbf{85.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With normalization, recall returned to the clean level for leetspeak, inserted characters and homoglyphs, for all three models. This is expected because rules $r_2$--$r_5$ invert exactly these transformations; the rules cannot recover swapped letters, where $H_2$ was not supported (Fig.~\ref{fig:recall}a, right).
+
+
+
+
+
+\subsection{Human-written perturbations}
+Because $N$ is partly the inverse of our own obfuscation code, the synthetic result is optimistic by construction. Table~\ref{tab:noisy} therefore reports NoisyHate. Recall is low in absolute terms because the comments are toxic rather than hateful, so only the changes are interpretable. Human perturbation lowered recall by 3.6\,pp (word LR), 2.7\,pp (char LR) and 5.2\,pp (RoBERTa); only the RoBERTa drop passes the 5\,pp rule. Normalization recovered 3.4\,pp for RoBERTa (about 65\% of the loss; $p_{\text{Holm}}<0.001$) but only 0.8 and 1.0\,pp for the TF-IDF models, which were not significant. Hence $H_2$ is supported on synthetic data and only partly on human data, where the gain is statistically reliable for RoBERTa but below the 5\,pp practical threshold.
+
+\begin{table}[!tb]
+\caption{NoisyHate recall (\%), TweetEval test FPR and p95 latency at batch size 1.}
+\label{tab:noisy}
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Clean & Human & Human$+N$ & FPR & p95 (ms) \\
+\midrule
+Word LR & 21.4 & 17.8 & 18.7 & 0.89 & 0.41 \\
+Char LR & 9.7 & 7.0 & 8.0 & 0.92 & 0.73 \\
+RoBERTa & 13.1 & 8.0 & 11.3 & 0.20 & 91.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\subsection{False positives, cost and interpretation}
+\begin{table}[!tb]
+\caption{Median latency per post (ms) by batch size, baseline pipeline (with $+N$ in parentheses).}
+\label{tab:latency}
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & $B=1$ & $B=8$ & $B=64$ \\
+\midrule
+Word LR & 0.38 (0.45) & 0.07 (0.13) & 0.03 (0.09) \\
+Char LR & 0.51 (0.60) & 0.22 (0.28) & 0.17 (0.24) \\
+RoBERTa & 62.5 (66.3) & 43.9 (45.5) & 49.6 (50.1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:noisy} reveals the main caveat. Both TF-IDF models flag about 90\% of benign test tweets (FPR 0.89 and 0.92) although their validation FPR is only about 0.30, which indicates a distribution shift between validation and test data. Their high recall therefore mostly reflects over-flagging and cannot be taken as evidence of good moderation. RoBERTa's FPR (0.20) sits at the guardrail and rises to 0.28--0.39 under obfuscation. Normalization is not free: on clean text RoBERTa's recall fell from 95.9\% to 94.7\% and its FPR rose from 0.20 to 0.23, possibly because lower-casing discards capitalization that the cased model uses as a signal. Median latency of RoBERTa was 62.5\,ms per post (p95 91.4\,ms; Table~\ref{tab:latency}), inside the 100\,ms guardrail with little margin, and normalization added about 4\,ms; TF-IDF models need under 1\,ms. We observed no failed predictions. Overall, results suggest that normalization is a cheap first line of defence, not a complete solution, and that RoBERTa is the only one of the three models whose operating point is plausible for deployment.
+
+\subsection{Summary of hypothesis decisions}
+Table~\ref{tab:hyp} condenses the decisions under the pre-defined rule ($p^{\text{Holm}}<0.05$ and effect $\ge5$\,pp). The gap between ``significant'' and ``supported'' is itself informative: with 1,252 harmful posts even a 3.0\,pp drop (RoBERTa, inserted characters) is highly significant, yet it falls below the practical threshold.
+
+\begin{table}[!tb]
+\caption{Hypothesis decisions (pairs supported / pairs tested).}
+\label{tab:hyp}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Hypothesis & Data & Supported & Significant only \\
+\midrule
+$H_1$: obfuscation lowers recall & TweetEval & 10/12 & 2 \\
+$H_1$ & NoisyHate & 1/3 & 2 \\
+$H_2$: normalization restores recall & TweetEval & 7/12 & 1 \\
+$H_2$ & NoisyHate & 0/3 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Practical implications}
+For a platform, three consequences follow. First, a normalizer costs only a few milliseconds and no retraining for the TF-IDF models, so it is an inexpensive first layer, but it should be combined with a model that is itself trained on perturbed text. Second, thresholds must be calibrated on data from the target distribution: the TF-IDF models were acceptable on validation data (FPR about 0.30) and unusable on the test split (FPR about 0.90). Third, because normalization lowered clean recall and raised FPR for RoBERTa, a deployment should measure both sides of the trade-off, for instance by applying $N$ only as an additional candidate view of a post and flagging it when either view is scored as harmful. We did not test this variant, and it remains a hypothesis for future work.
+
+\subsection{Reproducibility}
+All code, configurations, processed tables and figures are in the public repository; raw logs are produced by one script and processed by a second one, and the full run takes about 35 minutes on a laptop CPU, mostly because of RoBERTa. The first three calls of every latency run were discarded as warm-up. Seeds, package versions and the data checksums are logged with each run, and an automated test suite checks the perturbation and normalization functions.
