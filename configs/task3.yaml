@@ -72,3 +72,12 @@ task3:
   repeats: 5                   # repetitions of every latency run
   warmup_batches: 3            # cold-start calls, logged as phase="warmup" and dropped in analysis
   sweep_n_texts: 128           # fixed random subset of the test set used for latency
+
+# FINAL / revision run only:  python scripts/revision_experiments.py
+revision:
+  seeds_light: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]   # obfuscation seeds for TF-IDF models (10)
+  seeds_heavy: [42, 43, 44, 45, 46]                       # obfuscation seeds for RoBERTa (5, harmful posts)
+  dose_rates: [0.25, 1.0]                                 # obfuscation intensity sweep (rho = 0.5 is the main run)
+  latency_n_texts: 1000                                   # posts per latency run (Task 3 used 128)
+  latency_repeats: 3
+  model_revision: cc56585908cbda6d04ba2e1234d911fd1578c9ab   # pinned Hub commit of twitter-roberta-base-hate-latest (lastModified 2025-02-24)

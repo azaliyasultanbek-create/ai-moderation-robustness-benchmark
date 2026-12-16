@@ -1,9 +1,9 @@
 # Robustness of AI-Based Content Moderation to Character-Level Obfuscation
 
-[![CI](https://github.com/zeinepka07/ai-moderation-robustness-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/zeinepka07/ai-moderation-robustness-benchmark/actions/workflows/ci.yml)
+[![CI](https://github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark/actions/workflows/ci.yml)
 
 **Authors:** Azaliya Sultanbek, Zeinep Egemkul (Narxoz University, 2026)
-**Course project:** *The Effectiveness of AI-Based Content Moderation in Detecting Harmful Content on Social Media*: Task 2, measurement tool
+**Course project:** *The Effectiveness of AI-Based Content Moderation in Detecting Harmful Content on Social Media*, final exam version (camera-ready paper in [`paper/main.pdf`](paper/main.pdf))
 **Methodology card:** [`docs/methodology_card.md`](docs/methodology_card.md) · **License:** MIT
 
 ---
@@ -105,6 +105,60 @@ Full factorial design: **3 models × 5 text conditions = 15 runs**, each on the 
 | Throughput | texts/s |
 | Peak resident memory *(guardrail ≤ 4096 MB)* | MB |
 | Failed or timed-out inferences *(guardrail = 0)* | count |
+
+## Final exam: camera-ready paper and reproduction
+
+The paper ([`paper/main.pdf`](paper/main.pdf), LaTeX in [`paper/`](paper/)) was revised after two peer reviews.
+All new analyses use **per-post scores** (not only 0/1 decisions), so every metric can be recomputed without the models.
+
+**Reproduce every table, figure and number of the paper (≈10 s, no model needed):**
+
+```bash
+pip install -r requirements.txt -r requirements-analysis.txt
+make tables            # = python -m src.revision_analysis
+make test              # 21 unit tests
+make paper             # optional: compile paper/main.pdf (LaTeX + IEEEtran)
+```
+
+`make tables` reads the versioned scores in [`data/raw/revision/`](data/raw/revision/) and writes
+[`data/processed/revision/*.csv`](data/processed/revision/) (full precision), the LaTeX table bodies and
+[`paper/generated/numbers.tex`](paper/generated/numbers.tex). **Every number in the paper text is a macro from that
+file**, so text and tables cannot disagree.
+
+**Re-run the experiments from scratch (one machine, as in the paper):**
+
+```bash
+pip install -r requirements-transformer.txt
+make data              # TweetEval-hate + NoisyHate
+make experiments       # = python scripts/revision_experiments.py --fresh  (~80 min on an 8-core laptop CPU)
+make tables paper
+```
+
+RoBERTa is pinned to Hub commit `cc56585908cbda6d04ba2e1234d911fd1578c9ab` ([`configs/task3.yaml`](configs/task3.yaml)).
+Without access to huggingface.co, `make experiments-tfidf` re-scores the TF-IDF models, and
+`python scripts/import_task3_decisions.py --model roberta_hate` imports RoBERTa's Task 3 decisions (seed 42, τ = 0.5).
+These are used only for metrics that need decisions at τ = 0.5. Score-based metrics stay marked `??` in the paper.
+
+### What changed after peer review
+
+| Reviewer comment | What we did | Where |
+|---|---|---|
+| R1-M1, R2-M1: models compared at different operating points | ROC-AUC on clean and obfuscated sets; recall at **matched FPR = 0.20** (2-fold threshold from the test distribution); validation-calibrated threshold | Table IV, `matched.csv` |
+| R1-M2: RoBERTa may have seen the test set | Model card checked: HatEval is one of its 13 training sets; its test split is kept as test in Antypas & Camacho-Collados (2023), but the released checkpoint is undocumented. Results marked as in-distribution; NoisyHate is the uncontaminated check | Sec. II-B |
+| R1-M3, R2-M2a: operators not specified | Exact maps, separators, homoglyph table and swap rule; share of posts actually changed (99.6 %) | Table I, `src/perturbations.py` |
+| R2-M2b: synthetic recovery is circular | **Held-out operators** built only from characters the normalizer does not map | Table VI, `heldout.csv` |
+| R2-M2c: per-rule ablation | Leave-one-out N−r1 … N−r5 (TF-IDF models) | Table VI, `ablation.csv` |
+| R1-M3, R2-M3: single seed, borderline decisions | 10 obfuscation seeds (TF-IDF); RoBERTa one seed (decisions only), margin ≥ 1.4 pp; Δ as mean ± SD; number of supporting seeds; dose-response ρ ∈ {0.25, 0.5, 1} | Table III, `hyp_seeds.csv`, `dose.csv` |
+| R2-M3: 1 pp cross-machine difference | Same machine: bit-identical (1 vs 2 BLAS threads); arm64 vs x86-64: ≤ 1.0 pp; all paper numbers from one run | Sec. III-E |
+| R1-M5, R2-M4: FPR under obfuscation not tabulated; guardrail | FPR for every model × condition × pipeline; benign posts are obfuscated with the same T_k; **RoBERTa+N fails the 0.20 guardrail** (stated in abstract and conclusion); case-preserving r1 | Table II, `recall_fpr.csv` |
+| R1-M4, R2-M5: weak NoisyHate check | b/c, bootstrap CIs, relative change, conditional recall; FPR cost of N on 508 benign informal tweets | Table V, `noisyhate.csv`, `benign_informal.csv` |
+| R1-M6, R2-m2: "acceptable" validation FPR | Wording corrected; validation-calibrated thresholds do not transfer to test | Sec. III-B |
+| R2-M6, R1-m4: latency | N timed alone (median 0.036 ms/post); TF-IDF re-timed on 1,000 posts; per-post = batch time / B; RoBERTa's B = 64 slowdown explained by padding | Sec. III-D, `latency.csv` |
+| R1-m1/2, R2-m1: text–table mismatches | All differences computed from unrounded values, rounded once; numbers generated from results | `paper/generated/numbers.tex` |
+| R1-m6, R2-m3: H2 pairs and Holm families | b/c defined for H2; four Holm families stated | Sec. II-C |
+| R1-m7, R2-m5: Fig. 1 lines between categories | Dodged markers with error bars, labelled axes | Fig. 2 |
+| R1-m9, R2-m9/10: related work, citations, code link | Prior defences (Hosseini 2017, Rojas-Galeano 2017, Rodriguez & Rojas-Galeano 2018, Kurita 2019), BERT/RoBERTa papers, completed references, repository link | Sec. I, refs |
+| R2-m4: memory | Peak RAM reported (≤ 0.26 GB TF-IDF, 1.0 GB RoBERTa) | Sec. III-D |
 
 ## Results & Discussion (Task 3)
 
@@ -336,7 +390,7 @@ iterations, α, minimal effect size, guardrail thresholds and CPU threads.
   author  = {Sultanbek, Azaliya and Egemkul, Zeinep},
   title   = {Robustness of AI-Based Content Moderation to Character-Level Obfuscation of Harmful Content},
   year    = {2026},
-  url     = {https://github.com/zeinepka07/ai-moderation-robustness-benchmark},
+  url     = {https://github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark},
   version = {0.1.0}
 }
 ```

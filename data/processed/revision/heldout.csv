@@ -1,0 +1,13 @@
+model,attack,family,heldout,recall_raw,recall_N,drop_raw,gain_N,residual_N,b,c,p,p_holm
+tfidf_word_lr,leetspeak,leetspeak,False,87.3802,95.3674,7.7476,7.9872,-0.0799,114,14,0.0000,0.0000
+tfidf_word_lr,leetspeak_ho,leetspeak,True,84.0256,83.5463,11.1022,-0.4792,11.7412,3,9,0.9807,1.0000
+tfidf_word_lr,char_insert,char_insert,False,85.4633,95.2875,9.6645,9.8243,0.0000,142,19,0.0000,0.0000
+tfidf_word_lr,char_insert_ho,char_insert,True,83.8658,83.5463,11.2620,-0.3195,11.7412,5,9,0.9102,1.0000
+tfidf_word_lr,homoglyph,homoglyph,False,85.9425,95.2875,9.1853,9.3450,0.0000,134,17,0.0000,0.0000
+tfidf_word_lr,homoglyph_ho,homoglyph,True,86.0224,86.0224,9.1054,0.0000,9.2652,7,7,0.6047,1.0000
+tfidf_char_lr,leetspeak,leetspeak,False,80.2716,97.5240,17.4121,17.2524,0.0000,217,1,0.0000,0.0000
+tfidf_char_lr,leetspeak_ho,leetspeak,True,84.5048,85.3035,13.1789,0.7987,12.2204,12,2,0.0065,0.0388
+tfidf_char_lr,char_insert,char_insert,False,92.4920,97.5240,5.1917,5.0319,0.0000,66,3,0.0000,0.0000
+tfidf_char_lr,char_insert_ho,char_insert,True,93.7700,93.5304,3.9137,-0.2396,3.9936,5,8,0.8666,1.0000
+tfidf_char_lr,homoglyph,homoglyph,False,91.6134,97.5240,6.0703,5.9105,0.0000,79,5,0.0000,0.0000
+tfidf_char_lr,homoglyph_ho,homoglyph,True,91.0543,91.1342,6.6294,0.0799,6.3898,8,7,0.5000,1.0000

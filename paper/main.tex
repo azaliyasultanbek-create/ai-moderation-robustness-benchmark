@@ -2,6 +2,8 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{textcomp}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage{microtype}
@@ -10,18 +12,26 @@
 \usepackage{balance}
 \hyphenation{ob-fus-ca-tion nor-mal-i-za-tion}
 
+% Every number quoted in the text is generated from the result files by
+% `python -m src.revision_analysis` (paper/generated/numbers.tex), so the text
+% and the tables cannot disagree. \TBD marks a value that is not computed yet.
+\newcommand{\TBD}{\textcolor{red}{\textbf{??}}}
+\input{generated/numbers}
+% primitive \input, expandable inside tabular (for the generated table bodies)
+\makeatletter\newcommand{\inputtab}[1]{\@@input #1 }\makeatother
+
 \begin{document}
 
 \title{Character-Level Obfuscation and a Lightweight Normalization Defence for AI-Based Content Moderation}
 
 \author{\IEEEauthorblockN{Azaliya Sultanbek, Zeinep Egemkul}
 \IEEEauthorblockA{Narxoz University, Almaty, Kazakhstan\\
-Code: \url{github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark}}}
+Code and logs: \url{https://github.com/azaliyasultanbek-create/ai-moderation-robustness-benchmark}}}
 
 \maketitle
 
 \begin{abstract}
-Automatic moderation systems are meant to remove hateful posts at scale, yet authors of such posts can disguise offensive words with leetspeak, inserted separators, look-alike Unicode letters or swapped characters. We study how much this character-level obfuscation reduces the recall of three moderation models of increasing complexity: a word TF-IDF logistic regression baseline, a character TF-IDF logistic regression, and a pre-trained RoBERTa hate-speech classifier. All models were evaluated on the same 1,252 harmful tweets from TweetEval in a paired design with four synthetic obfuscation types, and checked on 1,339 human-written perturbations from NoisyHate. We additionally propose a five-rule text normalizer applied before the detector. Within our experimental envelope, obfuscation lowered recall by up to 18.3 percentage points (pp), and the drop reached the pre-specified 5\,pp threshold in 10 of 12 model--obfuscation pairs. Normalization restored clean-level recall for leetspeak, inserted characters and homoglyphs on synthetic data, but not for swapped letters. On real human perturbations it recovered about two thirds of RoBERTa's lost recall (3.4 of 5.2\,pp), at the price of roughly one point of clean recall and a higher false-positive rate. Both TF-IDF models flagged about 90\% of benign test tweets, so their high recall should not be read as good moderation.
+Authors of hateful posts can evade moderation by disguising offensive words with leetspeak, inserted separators, look-alike Unicode letters or swapped characters. We measure how much this character-level obfuscation reduces the recall of three detectors (word and character TF-IDF logistic regression and a pre-trained RoBERTa classifier) on the 1,252 harmful TweetEval test tweets, in a paired design repeated over several obfuscation seeds, and on 1,339 human-written perturbations from NoisyHate. At the default threshold, obfuscation lowered recall by up to \DropMaxAll{} percentage points (pp), and \HoneSupported{} of \HoneTotal{} model--attack pairs met the pre-registered rule (significant and $\ge$5\,pp) in every seed. The drops remain at a matched false-positive rate (FPR) of 0.20, but this analysis also shows that the TF-IDF models are close to chance on the test split (ROC-AUC \WordAUC{} and \CharAUC{}), so we draw no family ranking from them. We also test a five-rule text normalizer. Its complete recovery on our own attacks is a sanity check only: on held-out variants built from characters it does not know, it recovers almost nothing. On human-written perturbations it recovers \RobNHGain{} of the \RobNHDrop{}\,pp lost by RoBERTa, but it raises RoBERTa's clean FPR from \RobFPR{} to \RobFPRN{}, beyond the pre-registered 0.20 guardrail.
 \end{abstract}
 
 \begin{IEEEkeywords}

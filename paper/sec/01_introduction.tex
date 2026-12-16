@@ -1,24 +1,16 @@
 \section{Introduction}
-Social platforms rely on machine-learning classifiers to detect harmful posts at a volume that manual review cannot handle~\cite{gongane2022}. Recent work moves from CNN--GRU architectures~\cite{zhang2018} to pre-trained transformers~\cite{mullah2026} and large language models~\cite{aldahoul2025,davidson2025}, and the best systems approach the agreement of human annotators. At the same time, it is known that such classifiers generalize poorly beyond their training data~\cite{nejadgholi2020,antypas2023}, fail on long-tail expressions~\cite{zhang2019}, and are sensitive to annotation bias~\cite{sap2019} and to hard linguistic cases~\cite{vanaken2018}. Human-in-the-loop designs are therefore recommended as a safeguard~\cite{thomas2025}.
+Platforms detect harmful posts with classifiers because manual review cannot keep up~\cite{gongane2022}. Models moved from CNN--GRU networks~\cite{zhang2018} to pre-trained transformers~\cite{devlin2019,liu2019,mullah2026} and large language models~\cite{aldahoul2025,davidson2025}, yet they generalize poorly beyond their training data~\cite{nejadgholi2020,antypas2023}, fail on long-tail expressions~\cite{zhang2019} and inherit annotation bias~\cite{sap2019}, so human review remains a safeguard~\cite{thomas2025}.
 
-\textbf{Related work.} Typologies of abusive language~\cite{waseem2017} and error analyses of toxic-comment classifiers~\cite{vanaken2018} show that spelling variation is one of several recurring failure causes. TweetEval~\cite{barbieri2020} and SemEval-2019 Task~5~\cite{basile2019} standardize evaluation on tweets, while cross-dataset studies document large performance drops outside the training distribution~\cite{nejadgholi2020,antypas2023}. We add the adversarial-spelling perspective to this line of work.
+\textbf{Related work.} Typologies~\cite{waseem2017} and error analyses~\cite{vanaken2018} name spelling variation as a recurring failure cause. Spelling attacks were first shown against the Perspective API~\cite{hosseini2017} and against several hate-speech detectors~\cite{grondahl2018}; NoisyHate~\cite{ye2023} collects human-written perturbations of toxic comments. Defences include lexicon-based de-obfuscation of known offensive words~\cite{rojasgaleano2017,rodriguez2018} and adversarial training or learned denoising~\cite{kurita2019}, which need perturbed training data and retraining and can lower clean accuracy~\cite{kurita2019}.
 
-\textbf{Problem.} A particularly cheap attack is to change the \emph{spelling} of an offensive word (e.g., ``1d10t'' for ``idiot'') so that a keyword- or token-based model no longer recognizes it. Gr\"ondahl et al.~\cite{grondahl2018} showed that simple edits such as inserting characters can evade several detectors, and Ye et al.~\cite{ye2023} collected human-written perturbations of toxic comments (NoisyHate). \textbf{Gap.} To our knowledge, previous work does not compare, in one paired and fully reproducible design, models of different families under several controlled obfuscation types, together with the false-positive rate and CPU latency that determine whether a model is deployable, and a cheap defence is rarely tested on \emph{human-written} perturbations rather than on the attack it was designed against.
+\textbf{Gap.} We found no study that (i) compares detector families on several controlled obfuscation types in one paired, multi-seed, reproducible design, (ii) does so at a \emph{matched} false-positive rate, and (iii) tests a lexicon-free, training-free normalizer on attacks it was \emph{not} written for and on human-written perturbations, with its cost in false positives and latency.
 
-\textbf{Proposed method.} We build an open benchmark and evaluate a short rule-based normalizer that is applied before the moderation model. Our research question is: \emph{how does character-level obfuscation of harmful posts affect the recall of moderation models, does the effect differ between model families, and does normalization recover the loss?}
+\textbf{RQ.} \emph{How much recall does character-level obfuscation cost moderation models at matched operating points, and how much can a rule-based normalizer recover on attacks it does not know?}
 
 \textbf{Contributions.}
 \begin{enumerate}
-  \item A paired, seeded benchmark (3 models $\times$ 4 obfuscation types $\times$ 2 pipelines) with exact McNemar tests, Holm correction and bootstrap confidence intervals.
-  \item Evidence (Fig.~\ref{fig:recall}) that obfuscation lowers recall by 3.0--18.3\,pp, and that the character-level model is not uniformly the most robust.
-  \item A five-rule normalizer, evaluated on synthetic \emph{and} human-written perturbations to limit circularity.
-  \item Guardrail reporting (false positives, latency, memory) showing that the high recall of the TF-IDF models is inflated by over-flagging.
+  \item An open, multi-seed benchmark (3 models, 4+3 obfuscation operators, 2 pipelines) with exact McNemar tests, Holm correction, bootstrap CIs and matched-FPR analysis.
+  \item Evidence that obfuscation lowers recall by up to \DropMaxAll{}\,pp and that the drops persist at matched FPR.
+  \item A five-rule normalizer tested on held-out attacks, by ablation and on human-written text, separating real from circular recovery.
+  \item Guardrail reporting (FPR, CPU latency, memory) showing that the normalized RoBERTa pipeline breaks the FPR guardrail.
 \end{enumerate}
-The rest of the paper presents the method (Section~\ref{sec:method}), results (Section~\ref{sec:results}, Tables~\ref{tab:recall}--\ref{tab:noisy}), and limitations (Section~\ref{sec:limits}).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{fig_recall.pdf}
-\caption{Recall with 95\% bootstrap confidence intervals. Solid lines: baseline; dashed lines: with normalization ($+N$). (a) Synthetic obfuscation on TweetEval; (b) human-written perturbations on NoisyHate.}
-\label{fig:recall}
-\end{figure*}

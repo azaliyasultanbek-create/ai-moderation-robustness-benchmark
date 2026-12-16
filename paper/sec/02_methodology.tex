@@ -1,31 +1,40 @@
 \section{Methodology}\label{sec:method}
-\subsection{Problem formulation}
-Let $x$ be a post and $y\in\{0,1\}$ its label (1 = harmful). A detector is a scoring function $f_\theta(x)=\hat P(y=1\mid x)$ with the decision $\hat y=\mathbb{1}[f_\theta(x)\ge\tau]$ and $\tau=0.5$. For an obfuscation type $k\in\{\text{leet},\text{insert},\text{homoglyph},\text{swap}\}$, the operator $T_k$ rewrites a random share $\rho=0.5$ of the words of length $\ge 4$ (mentions, hashtags and URLs are untouched). With $H$ the set of harmful test posts, recall under condition $k$ and the paired drop are
+\subsection{Problem formulation and operators}
+Let $x$ be a post with label $y\in\{0,1\}$ (1 = harmful). A detector scores $f_\theta(x)=\hat P(y=1\mid x)$ and decides $\hat y=\mathbb{1}[f_\theta(x)\ge\tau]$. An obfuscation operator $T_k$ (Table~\ref{tab:ops}) rewrites $\lceil\rho\,n\rceil$ randomly chosen words out of the $n$ eligible words of a post (eligible: core of $\ge4$ letters, not a mention, hashtag or URL), with $\rho=0.5$. The random generator is seeded by (seed, $k$, post id), so every model sees identical inputs. $T_k$ is applied to \emph{all} test posts, harmful and benign. \ChangedShare\% of the harmful posts contain an eligible word and are changed; the rest stay identical. With $H$ the harmful test posts, recall and the paired drop are
 \begin{equation}
 R_k=\frac{1}{|H|}\sum_{j\in H}\mathbb{1}\big[\hat y(T_k(x_j))=1\big],\quad \Delta_k=100\,(R_{\text{none}}-R_k).
 \label{eq:recall}
 \end{equation}
-The proposed pipeline inserts a normalizer $N$ before the detector, $\hat y^{N}=\mathbb{1}[f_\theta(N(x))\ge\tau]$, where
+The proposed pipeline applies a normalizer before the detector, $\hat y^{N}=\mathbb{1}[f_\theta(N(x))\ge\tau]$, with
 \begin{equation}
-N=r_5\circ r_4\circ r_3\circ r_2\circ r_1 ,
+N=r_5\circ r_4\circ r_3\circ r_2\circ r_1
 \label{eq:norm}
 \end{equation}
-with $r_1$: Unicode NFKC and lower-casing; $r_2$: look-alike Cyrillic/Greek letters $\to$ Latin; $r_3$: removal of \texttt{.\,*\,\_\,-} inside words; $r_4$: digits and symbols used as letters $\to$ letters (e.g., $1\to i$, $\$\to s$); $r_5$: runs of $\ge3$ identical characters $\to$ one. The overall architecture is shown in Fig.~\ref{fig:arch}, and Table~\ref{tab:rules} lists the rules with examples. The rules were written from general knowledge of how words are disguised online, not from our obfuscation code, but they overlap with it, which we discuss in Section~\ref{sec:limits}.
+and the rules of Table~\ref{tab:ops}. Since $r_2$--$r_4$ cover the characters of $T_\text{hom}$, $T_\text{ins}$, $T_\text{leet}$, three \emph{held-out} operators $T'_k$ use only characters that $N$ does not map.
 
 \begin{table}[!tb]
-\caption{Normalization rules of Eq.~(\ref{eq:norm}) with examples.}
-\label{tab:rules}
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llll@{}}
+\caption{Obfuscation operators and normalization rules. U+ gives Unicode code points; ``half'' = $\max(1,\lfloor m/2\rfloor)$ of the $m$ mappable letters.}
+\label{tab:ops}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lp{5.4cm}l@{}}
 \toprule
-Rule & Operation & Input & Output \\
+Op. & Definition (per selected word) & Example \\
 \midrule
-$r_1$ & NFKC, lower-case & IdIoT & idiot \\
-$r_2$ & look-alike letters $\to$ Latin & id\textit{\small{i}}\,ot (Cyrillic) & idiot \\
-$r_3$ & drop separators in word & st*up.id & stupid \\
-$r_4$ & digits/symbols $\to$ letters & 1d10t, \$tupid & idiot, stupid \\
-$r_5$ & run of $\ge3$ equal chars $\to$ 1 & traaaash & trash \\
+$T_\text{leet}$ & every $a,e,i,o,s,t\to4,3,1,0,5,7$ & 57up1d \\
+$T_\text{ins}$ & one of \texttt{. * - \_} at a random inner position & st-upid \\
+$T_\text{hom}$ & half of $a,c,e,o,p,x,y,i$ (and capitals) $\to$ Cyrillic look-alikes, e.g.\ $i\to$ U+0456 & stup\,[U+0456]\,d \\
+$T_\text{swap}$ & two adjacent inner letters swapped; first and last letter kept & sutpid \\
+\midrule
+$T'_\text{leet}$ & $a,e,i,o,s,t,l\to$ \texttt{\^{}}, \texteuro, \texttt{!}, \texttt{()}, \S, \texttt{+}, \texttt{|} & \S\texttt{+}up\texttt{!}d \\
+$T'_\text{ins}$ & space, zero-width space (U+200B), \texttt{/} or \texttt{\~{}} & stu\,pid \\
+$T'_\text{hom}$ & half of $a,e,o,i,s,n,u\to$ U+0251, U+04BD, U+0585, U+0131, U+A731, U+0578, U+057D & stup\,[U+0131]\,d \\
+\midrule
+$r_1$ & Unicode NFKC and lower-casing & IdIoT$\to$idiot \\
+$r_2$ & 27 Cyrillic/Greek look-alikes $\to$ Latin (incl.\ U+0456$\to i$) & \\
+$r_3$ & delete \texttt{. * \_ -} between word characters & st*up.id$\to$stupid \\
+$r_4$ & $0,1,3,4,5,7,8,@,\$\to o,i,e,a,s,t,b,a,s$ & 1d10t$\to$idiot \\
+$r_5$ & run of $\ge3$ equal characters $\to$ one & traaaash$\to$trash \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -33,49 +42,31 @@ $r_5$ & run of $\ge3$ equal chars $\to$ 1 & traaaash & trash \\
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[font=\scriptsize,>=Stealth,
-  box/.style={draw,rounded corners=1pt,minimum height=8mm,text width=24mm,align=center,inner sep=1.5pt,thick},
+  box/.style={draw,rounded corners=1pt,minimum height=6mm,text width=24mm,align=center,inner sep=1.2pt,thick},
   opt/.style={box,dashed}]
-  \node[box] (in) at (0,0) {Post $x$\\(harmful / benign)};
-  \node[box] (T) at (2.85,0) {Obfuscation $T_k$\\leet, insert, homoglyph, swap};
-  \node[opt] (N) at (5.7,0) {Normalizer $N$\\$r_1,\dots,r_5$ (Eq.~\ref{eq:norm})};
-  \node[box] (nh) at (5.7,1.2) {NoisyHate: human-perturbed text};
-  \node[box] (D) at (5.7,-1.45) {Detector $f_\theta$\\Word LR / Char LR / RoBERTa};
-  \node[box] (th) at (2.85,-1.45) {Threshold\\$\tau=0.5$};
-  \node[box] (ev) at (0,-1.45) {Metrics (Eq.~\ref{eq:recall}), FPR, latency; McNemar, Holm, CI};
+  \node[box] (in) at (0,0) {Post $x$ (harmful and benign)};
+  \node[box] (T) at (2.85,0) {$T_k$ or held-out $T'_k$; seeds 42--51};
+  \node[opt] (N) at (5.7,0) {Normalizer $N$ or ablation $N_{-r_i}$};
+  \node[box] (nh) at (5.7,0.95) {NoisyHate: human-perturbed text};
+  \node[box] (D) at (5.7,-1.0) {Detector $f_\theta$: Word LR / Char LR / RoBERTa};
+  \node[box] (th) at (2.85,-1.0) {Scores $\to\tau=0.5$ and matched $\tau_{0.2}$; AUC};
+  \node[box] (ev) at (0,-1.0) {Recall, FPR, latency; McNemar, Holm, CI};
   \draw[->,thick] (in)--(T); \draw[->,thick] (T)--(N);
   \draw[->,thick] (nh)--(N); \draw[->,thick] (N)--(D);
   \draw[->,thick] (D)--(th); \draw[->,thick] (th)--(ev);
 \end{tikzpicture}
-\caption{Architecture of the benchmark. Each test post is evaluated clean and obfuscated (paired design); the dashed normalizer is on only in the proposed pipeline. NoisyHate supplies human-written perturbations that bypass $T_k$.}
+\caption{Benchmark architecture. Each post is evaluated clean and obfuscated (paired design); the dashed normalizer is on only in the $+N$ pipeline.}
 \label{fig:arch}
 \end{figure}
 
 \subsection{Data and models}
-We use the English TweetEval hate split~\cite{barbieri2020}, derived from SemEval-2019 Task~5~\cite{basile2019}: 9,000 training, 1,000 validation and 2,970 test tweets (1,252 harmful, 1,718 benign). The external check, NoisyHate~\cite{ye2023}, has 1,339 toxic comments, each with a human-perturbed version. Three models are compared (Table~\ref{tab:setup}). The TF-IDF models minimize a class-balanced $\ell_2$-regularized log-loss on clean training data only; the RoBERTa model (\texttt{twitter-roberta-base-hate-latest})~\cite{antypas2023} is used for inference without fine-tuning.
+We use the English TweetEval hate split~\cite{barbieri2020} of SemEval-2019 Task~5~\cite{basile2019}: 9,000 training, 1,000 validation and 2,970 test tweets (1,252 harmful, 1,718 benign). NoisyHate~\cite{ye2023} gives 1,339 toxic comments, each with a human-perturbed version. \emph{Word LR} (TF-IDF word 1--2-grams) and \emph{Char LR} (TF-IDF \texttt{char\_wb} 2--5-grams) minimize a class-balanced $\ell_2$-regularized log-loss ($C=1$) on the clean training split (the normalized training split for $+N$). \emph{RoBERTa} is \texttt{twitter-roberta-base-hate-latest}~\cite{antypas2023}, pinned to Hub commit \texttt{cc56585}, used without fine-tuning. Its model card lists HatEval among its 13 training datasets; \cite{antypas2023} keeps the original HatEval test split, but the released checkpoint's training data are undocumented, so test exposure cannot be excluded and RoBERTa's TweetEval results are in-distribution at best. NoisyHate is not among the 13 datasets and is the uncontaminated check.
 
-\begin{table}[!tb]
-\caption{Experimental setup (all fixed unless stated).}
-\label{tab:setup}
-\centering\small
-\begin{tabular}{@{}ll@{}}
-\toprule
-Item & Value \\
-\midrule
-Word LR & TF-IDF word 1--2-grams, $C=1$ \\
-Char LR & TF-IDF \texttt{char\_wb} 2--5-grams, $C=1$ \\
-RoBERTa & pre-trained, no fine-tuning \\
-Obfuscation & $\rho=0.5$, words $\ge4$ letters \\
-Decision threshold & $\tau=0.5$; seed 42 \\
-Hardware & CPU only (laptop, 8 cores, 8\,GB RAM) \\
-Latency runs & 128 posts, batch sizes 1/8/64, 5 repeats \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Evaluation protocol}
+\emph{Operating points.} Besides the pre-registered $\tau=0.5$ (the natural cut-off of class-balanced models), we compare models at a \emph{matched} FPR of 0.20: the clean test set is split into two stratified halves, $\tau_{0.2}$ is the 80th percentile of benign scores of one half, recall is measured on the other half, and both directions are averaged. ROC-AUC is reported on clean and obfuscated test sets.
 
-\subsection{Statistical decision rule}
-For each model--obfuscation pair let $b$ be the number of harmful posts detected when clean but missed when obfuscated, and $c$ the reverse. The one-sided exact McNemar test~\cite{mcnemar1947} gives
-\begin{equation}
-p_k=\Pr\big[\mathrm{Bin}(b+c,\tfrac12)\ge b\big],
-\label{eq:mcnemar}
-\end{equation}
-and the 12 $p$-values are Holm-adjusted~\cite{holm1979}. $H_1$ (obfuscation lowers recall) counts as supported only if $p^{\text{Holm}}<0.05$ \emph{and} $\Delta_k\ge5$\,pp. $H_2$ (normalization raises recall of obfuscated posts) uses the same test with the normalized pipeline as the first version. Paired percentile bootstrap (2,000 resamples) gives 95\% confidence intervals. We also report guardrails fixed in advance: false-positive rate (FPR) $\le0.20$ and p95 latency $\le100$\,ms per post.
+\emph{Seeds and scores.} For the TF-IDF models, main attacks use 10 obfuscation seeds, $\Delta_k$ is reported as mean$\pm$SD with the number of supporting seeds, and per-post scores are stored. For RoBERTa only seed-42 decisions at $\tau=0.5$ were stored, so its score-based analyses are omitted.
+
+\emph{Tests.} For $H_1$ (obfuscation lowers recall), $b$ is the number of harmful posts detected clean but missed obfuscated, and $c$ is the reverse. For $H_2$ (normalization raises recall), $b$ counts obfuscated posts detected with $+N$ but missed by the base pipeline, $c$ the reverse. The one-sided exact McNemar test~\cite{mcnemar1947} gives $p=\Pr[\mathrm{Bin}(b+c,\tfrac12)\ge b]$. Holm correction~\cite{holm1979} is applied within four families: $H_1$ and $H_2$ on TweetEval (12 tests each, per seed), and $H_1$ and $H_2$ on NoisyHate (3 tests each). A pair is \emph{supported} if $p^{\text{Holm}}<0.05$ \emph{and} the effect is $\ge5$\,pp. Paired percentile bootstrap (2,000 resamples) gives 95\% CIs. All differences are computed from unrounded values and rounded once to one decimal.
+
+\emph{Guardrails} (fixed in advance): clean-test FPR $\le0.20$ and p95 latency $\le100$\,ms per post on CPU. Per-post latency at batch size $B$ is batch time$/B$ (1,000 posts, 3 repeats, after warm-up).

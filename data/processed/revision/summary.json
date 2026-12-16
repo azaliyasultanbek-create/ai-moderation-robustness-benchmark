@@ -1,0 +1,45 @@
+{
+  "models": [
+    "tfidf_word_lr",
+    "tfidf_char_lr",
+    "roberta_hate"
+  ],
+  "seeds": {
+    "tfidf_word_lr": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "tfidf_char_lr": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "roberta_hate": [
+      42
+    ]
+  },
+  "changed_share": {
+    "leetspeak": 0.9960063897763578,
+    "char_insert": 0.9960063897763578,
+    "homoglyph": 0.9960063897763578,
+    "char_swap": 0.9960063897763578,
+    "leetspeak_ho": 0.9960063897763578,
+    "char_insert_ho": 0.9960063897763578,
+    "homoglyph_ho": 0.9960063897763578
+  }
+}
